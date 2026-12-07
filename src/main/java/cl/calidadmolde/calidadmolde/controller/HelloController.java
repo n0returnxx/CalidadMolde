@@ -1,4 +1,4 @@
-package cl.calidadmolde.calidadmolde;
+package cl.calidadmolde.calidadmolde.controller;
 
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
