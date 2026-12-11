@@ -12,12 +12,11 @@ import java.sql.Types;
 import java.util.ArrayList;
 import java.util.List;
 
-
 public class LoteDePanDAOImpl implements LoteDePanDAO {
 
-    private static final String TIPO_MOLDE = "PanMolde";
-    private static final String TIPO_BOLLERIA = "PanBolleria";
-    private static final String TIPO_ARTESANAL = "PanArtesanal";
+    private static final String TIPO_MOLDE = "MOLDE";
+    private static final String TIPO_BOLLERIA = "BOLLERIA";
+    private static final String TIPO_ARTESANAL = "ARTESANAL";
 
     @Override
     public List<LoteDePan> obtenerTodos() throws PersistenciaException {
@@ -27,8 +26,8 @@ public class LoteDePanDAOImpl implements LoteDePanDAO {
                        l.tipo_harina, l.masa_madre, l.formato, l.con_sesamo,
                        l.gramaje_pieza, l.tipo_corteza,
                        p.nombre_marca, p.telefono
-                FROM lotes_pan l
-                JOIN proveedores p ON l.rut_proveedor = p.rut_empresa
+                FROM lote_pan l
+                JOIN proveedor p ON l.rut_proveedor = p.rut_empresa
                 ORDER BY l.id
                 """;
 
@@ -53,13 +52,13 @@ public class LoteDePanDAOImpl implements LoteDePanDAO {
                 String estado = rs.getString("estado_lote");
 
                 LoteDePan lote;
-                if (TIPO_MOLDE.equals(tipoPan)) {
+                if (TIPO_MOLDE.equalsIgnoreCase(tipoPan) || "PanMolde".equalsIgnoreCase(tipoPan)) {
                     lote = new PanMolde(
                             id, cantidad, precio, lactosa, estado, proveedor,
                             rs.getString("tipo_harina"),
                             rs.getBoolean("masa_madre")
                     );
-                } else if (TIPO_BOLLERIA.equals(tipoPan)) {
+                } else if (TIPO_BOLLERIA.equalsIgnoreCase(tipoPan) || "PanBolleria".equalsIgnoreCase(tipoPan)) {
                     lote = new PanBolleria(
                             id, cantidad, precio, lactosa, estado, proveedor,
                             rs.getString("formato"),
@@ -77,17 +76,17 @@ public class LoteDePanDAOImpl implements LoteDePanDAO {
             return lista;
 
         } catch (SQLException e) {
-            throw new PersistenciaException("No fue posible obtener la lista de lotes desde la base de datos.", e);
+            throw new PersistenciaException("No fue posible obtener la lista de lotes desde la base de datos: " + e.getMessage(), e);
         }
     }
 
     @Override
     public void insertar(LoteDePan lote) throws PersistenciaException {
         String sql = """
-                INSERT INTO lotes_pan (id, tipo_pan, cantidad_unidades, precio_unitario,
-                                       contiene_lactosa, estado_lote, rut_proveedor,
-                                       tipo_harina, masa_madre, formato, con_sesamo,
-                                       gramaje_pieza, tipo_corteza)
+                INSERT INTO lote_pan (id, tipo_pan, cantidad_unidades, precio_unitario,
+                                      contiene_lactosa, estado_lote, rut_proveedor,
+                                      tipo_harina, masa_madre, formato, con_sesamo,
+                                      gramaje_pieza, tipo_corteza)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """;
 
@@ -95,13 +94,12 @@ public class LoteDePanDAOImpl implements LoteDePanDAO {
              PreparedStatement ps = conn.prepareStatement(sql)) {
 
             ps.setString(1, lote.getId());
-            ps.setString(2, lote.getTipoPan());
+            ps.setString(2, obtenerTipoBD(lote));
             ps.setInt(3, lote.getCantidadUnidades());
             ps.setInt(4, lote.getPrecioUnitario());
             ps.setBoolean(5, lote.isContieneLactosa());
             ps.setString(6, lote.getEstadoLote());
             ps.setString(7, lote.getProveedor().getRutEmpresa());
-
 
             if (lote instanceof PanMolde pm) {
                 ps.setString(8, pm.getTipoHarina());
@@ -129,14 +127,14 @@ public class LoteDePanDAOImpl implements LoteDePanDAO {
             ps.executeUpdate();
 
         } catch (SQLException e) {
-            throw new PersistenciaException("No fue posible registrar el lote de pan en la base de datos.", e);
+            throw new PersistenciaException("No fue posible registrar el lote de pan en la base de datos: " + e.getMessage(), e);
         }
     }
 
     @Override
     public void actualizar(LoteDePan lote) throws PersistenciaException {
         String sql = """
-                UPDATE lotes_pan
+                UPDATE lote_pan
                 SET cantidad_unidades = ?, precio_unitario = ?, contiene_lactosa = ?,
                     estado_lote = ?, rut_proveedor = ?, tipo_harina = ?, masa_madre = ?,
                     formato = ?, con_sesamo = ?, gramaje_pieza = ?, tipo_corteza = ?
@@ -179,13 +177,13 @@ public class LoteDePanDAOImpl implements LoteDePanDAO {
             ps.executeUpdate();
 
         } catch (SQLException e) {
-            throw new PersistenciaException("No fue posible actualizar los datos del lote de pan.", e);
+            throw new PersistenciaException("No fue posible actualizar los datos del lote de pan: " + e.getMessage(), e);
         }
     }
 
     @Override
     public void eliminar(String id) throws PersistenciaException {
-        String sql = "DELETE FROM lotes_pan WHERE id = ?";
+        String sql = "DELETE FROM lote_pan WHERE id = ?";
 
         try (Connection conn = ConexionDB.getConexion();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -194,13 +192,13 @@ public class LoteDePanDAOImpl implements LoteDePanDAO {
             ps.executeUpdate();
 
         } catch (SQLException e) {
-            throw new PersistenciaException("No fue posible eliminar el lote de pan.", e);
+            throw new PersistenciaException("No fue posible eliminar el lote de pan: " + e.getMessage(), e);
         }
     }
 
     @Override
     public List<Proveedor> obtenerProveedores() throws PersistenciaException {
-        String sql = "SELECT rut_empresa, nombre_marca, telefono FROM proveedores ORDER BY nombre_marca";
+        String sql = "SELECT rut_empresa, nombre_marca, telefono FROM proveedor ORDER BY nombre_marca";
         List<Proveedor> proveedores = new ArrayList<>();
 
         try (Connection conn = ConexionDB.getConexion();
@@ -217,13 +215,13 @@ public class LoteDePanDAOImpl implements LoteDePanDAO {
             return proveedores;
 
         } catch (SQLException e) {
-            throw new PersistenciaException("No fue posible cargar la lista de proveedores.", e);
+            throw new PersistenciaException("No fue posible cargar la lista de proveedores: " + e.getMessage(), e);
         }
     }
 
     @Override
     public int contarLotesPorProveedor(String rutProveedor) throws PersistenciaException {
-        String sql = "SELECT COUNT(*) FROM lotes_pan WHERE rut_proveedor = ?";
+        String sql = "SELECT COUNT(*) FROM lote_pan WHERE rut_proveedor = ?";
 
         try (Connection conn = ConexionDB.getConexion();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -237,7 +235,14 @@ public class LoteDePanDAOImpl implements LoteDePanDAO {
             return 0;
 
         } catch (SQLException e) {
-            throw new PersistenciaException("No fue posible contar los lotes del proveedor.", e);
+            throw new PersistenciaException("No fue posible contar los lotes del proveedor: " + e.getMessage(), e);
         }
+    }
+
+    private String obtenerTipoBD(LoteDePan lote) {
+        if (lote instanceof PanMolde) return TIPO_MOLDE;
+        if (lote instanceof PanBolleria) return TIPO_BOLLERIA;
+        if (lote instanceof PanArtesanal) return TIPO_ARTESANAL;
+        return lote.getTipoPan();
     }
 }

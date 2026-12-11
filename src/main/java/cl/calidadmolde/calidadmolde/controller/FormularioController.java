@@ -14,8 +14,10 @@ import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.TextField;
 import javafx.stage.Stage;
+import javafx.util.StringConverter;
 
 public class FormularioController {
 
@@ -50,13 +52,40 @@ public class FormularioController {
 
     @FXML
     public void initialize() {
-        cbTipoPan.setItems(FXCollections.observableArrayList("PanMolde", "PanBolleria", "PanArtesanal"));
-        cbEstado.setItems(FXCollections.observableArrayList("Disponible", "Por Vencer", "Cuarentena", "Agotado"));
+        cbTipoPan.setItems(FXCollections.observableArrayList("MOLDE", "BOLLERIA", "ARTESANAL"));
+        cbEstado.setItems(FXCollections.observableArrayList("En bodega", "En sala de ventas", "Despachado"));
+
+        configurarComboProveedor();
 
         cbTipoPan.valueProperty().addListener((obs, viejo, nuevo) -> actualizarCamposPorTipo(nuevo));
         actualizarCamposPorTipo(null);
 
         cargarProveedores();
+    }
+
+    private void configurarComboProveedor() {
+        StringConverter<Proveedor> converter = new StringConverter<>() {
+            @Override
+            public String toString(Proveedor p) {
+                if (p == null) return "";
+                return p.getNombreMarca() + " (" + p.getRutEmpresa() + ")";
+            }
+
+            @Override
+            public Proveedor fromString(String s) {
+                return null;
+            }
+        };
+
+        cbProveedor.setConverter(converter);
+        cbProveedor.setCellFactory(listView -> new ListCell<>() {
+            @Override
+            protected void updateItem(Proveedor p, boolean empty) {
+                super.updateItem(p, empty);
+                setText(empty || p == null ? "" : p.getNombreMarca() + " (" + p.getRutEmpresa() + ")");
+                setStyle("-fx-text-fill: #3B2818;");
+            }
+        });
     }
 
     public void cargarLoteParaEditar(LoteDePan lote) {
@@ -68,8 +97,12 @@ public class FormularioController {
 
         txtId.setText(lote.getId());
         txtId.setDisable(true);
-        cbTipoPan.setValue(lote.getTipoPan());
+
+        String tipoNormalizado = normalizarTipo(lote);
+        cbTipoPan.setValue(tipoNormalizado);
         cbTipoPan.setDisable(true);
+        actualizarCamposPorTipo(tipoNormalizado);
+
         txtCantidad.setText(String.valueOf(lote.getCantidadUnidades()));
         txtPrecioUnitario.setText(String.valueOf(lote.getPrecioUnitario()));
         cbEstado.setValue(lote.getEstadoLote());
@@ -94,14 +127,25 @@ public class FormularioController {
         }
     }
 
+    private String normalizarTipo(LoteDePan lote) {
+        if (lote instanceof PanMolde) return "MOLDE";
+        if (lote instanceof PanBolleria) return "BOLLERIA";
+        if (lote instanceof PanArtesanal) return "ARTESANAL";
+        String raw = lote.getTipoPan() != null ? lote.getTipoPan().toUpperCase() : "";
+        if (raw.contains("MOLDE")) return "MOLDE";
+        if (raw.contains("BOLLERIA")) return "BOLLERIA";
+        if (raw.contains("ARTESANAL")) return "ARTESANAL";
+        return raw;
+    }
+
     public boolean isGuardadoExitoso() {
         return guardadoExitoso;
     }
 
     private void actualizarCamposPorTipo(String tipo) {
-        boolean esMolde = "PanMolde".equals(tipo);
-        boolean esBolleria = "PanBolleria".equals(tipo);
-        boolean esArtesanal = "PanArtesanal".equals(tipo);
+        boolean esMolde = "MOLDE".equals(tipo);
+        boolean esBolleria = "BOLLERIA".equals(tipo);
+        boolean esArtesanal = "ARTESANAL".equals(tipo);
 
         txtTipoHarina.setDisable(!esMolde);
         chkMasaMadre.setDisable(!esMolde);
@@ -159,15 +203,15 @@ public class FormularioController {
         boolean lactosa = chkLactosa.isSelected();
 
         return switch (tipo) {
-            case "PanMolde" -> new PanMolde(
+            case "MOLDE" -> new PanMolde(
                     id, cantidad, precio, lactosa, estado, proveedor,
                     txtTipoHarina.getText().trim(), chkMasaMadre.isSelected()
             );
-            case "PanBolleria" -> new PanBolleria(
+            case "BOLLERIA" -> new PanBolleria(
                     id, cantidad, precio, lactosa, estado, proveedor,
                     txtFormato.getText().trim(), chkSesamo.isSelected()
             );
-            case "PanArtesanal" -> {
+            case "ARTESANAL" -> {
                 int gramaje = Integer.parseInt(txtGramaje.getText().trim());
                 yield new PanArtesanal(
                         id, cantidad, precio, lactosa, estado, proveedor,
@@ -184,7 +228,7 @@ public class FormularioController {
     }
 
     private void mostrarError(String mensaje) {
-        lblMensaje.setStyle("-fx-text-fill: #c0392b; -fx-font-weight: bold;");
+        lblMensaje.setStyle("-fx-text-fill: #A65A3E; -fx-font-weight: bold;");
         lblMensaje.setText("Error: " + mensaje);
     }
 }
