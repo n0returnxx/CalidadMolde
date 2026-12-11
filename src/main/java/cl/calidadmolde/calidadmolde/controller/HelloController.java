@@ -12,6 +12,8 @@ import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.collections.transformation.FilteredList;
+import javafx.collections.transformation.SortedList;
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
@@ -50,7 +52,8 @@ public class HelloController {
     @FXML private Button btnRegistrar;
     @FXML private Button btnCancelar;
 
-    // Tabla
+    // Búsqueda y Tabla
+    @FXML private TextField txtBuscar;
     @FXML private TableView<LoteDePan> tablaLotes;
     @FXML private TableColumn<LoteDePan, String> colId;
     @FXML private TableColumn<LoteDePan, String> colTipo;
@@ -86,7 +89,31 @@ public class HelloController {
         colDetalle.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().obtenerDetalleEspecifico()));
         colTotal.setCellValueFactory(data -> new SimpleIntegerProperty(data.getValue().calcularValorTotal()));
 
-        tablaLotes.setItems(listaLotes);
+        FilteredList<LoteDePan> listaFiltrada = new FilteredList<>(listaLotes, p -> true);
+
+        txtBuscar.textProperty().addListener((obs, viejo, texto) -> {
+            String filtro = (texto == null) ? "" : texto.trim().toLowerCase();
+            listaFiltrada.setPredicate(lote -> {
+                if (filtro.isEmpty()) {
+                    return true;
+                }
+                String id = lote.getId() != null ? lote.getId().toLowerCase() : "";
+                String tipo = lote.getTipoPan() != null ? lote.getTipoPan().toLowerCase() : "";
+                String estado = lote.getEstadoLote() != null ? lote.getEstadoLote().toLowerCase() : "";
+                String proveedor = (lote.getProveedor() != null && lote.getProveedor().getNombreMarca() != null)
+                        ? lote.getProveedor().getNombreMarca().toLowerCase()
+                        : "";
+
+                return id.contains(filtro)
+                        || tipo.contains(filtro)
+                        || estado.contains(filtro)
+                        || proveedor.contains(filtro);
+            });
+        });
+
+        SortedList<LoteDePan> listaOrdenada = new SortedList<>(listaFiltrada);
+        listaOrdenada.comparatorProperty().bind(tablaLotes.comparatorProperty());
+        tablaLotes.setItems(listaOrdenada);
 
         cargarProveedores();
         cargarInventario();

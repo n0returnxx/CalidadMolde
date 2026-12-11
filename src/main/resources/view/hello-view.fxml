@@ -61,7 +61,8 @@
                 </HBox>
             </children>
         </VBox>
-        <TableView fx:id="tablaLotes" layoutX="360.0" layoutY="20.0" prefHeight="520.0" prefWidth="670.0">
+        <TextField fx:id="txtBuscar" layoutX="360.0" layoutY="20.0" prefWidth="670.0" promptText="Buscar por ID, tipo de pan, proveedor o estado..." />
+        <TableView fx:id="tablaLotes" layoutX="360.0" layoutY="58.0" prefHeight="482.0" prefWidth="670.0">
             <columns>
                 <TableColumn fx:id="colId" prefWidth="60.0" text="ID" />
                 <TableColumn fx:id="colTipo" prefWidth="90.0" text="Tipo Pan" />
